@@ -1,0 +1,21 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/products.json",
+      "destination": "/products.json"
+    },
+    {
+      "source": "/images/(.*)",
+      "destination": "/images/$1"
+    },
+    {
+      "source": "/icons/(.*)",
+      "destination": "/icons/$1"
+    },
+    {
+      "source": "/((?!products\\.json|images/|icons/|.*\\..*$).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TKM - Đặt Đồ Ăn Nhanh</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- File CSS riêng -->
+    <link rel="stylesheet" href="DatDoAn.css">
+</head>
+<body>
+
+    <!-- Thanh điều hướng -->
+    <header>
+       <div class="logo">
+         <img src="/images/TKM.png" alt="Logo">
+       </div>
+        <nav>
+            <a href="#" onclick="showPage('home')">Trang chủ</a>
+            <a href="#" onclick="showPage('menu')">Thực đơn</a>
+            <a href="#" onclick="showPage('favorite')">Yêu thích</a>
+        </nav>
+        <div class="icons">
+            <img src="/icons/search.svg" alt="Search" class="icon-custom" onclick="showPage('search')">
+            <img src="/icons/heart.svg" alt="Favorite" class="icon-custom" onclick="showPage('favorite')">            
+            <div class="cart-icon" onclick="showPage('cart')">
+                <img src="/icons/cart.svg" alt="Cart" class="icon-custom">
+                <span id="cart-count">0</span>
+            </div>   
+            <img src="/icons/user.svg" alt="User" id="user-icon" class="icon-custom" onclick="showPage('login')">
+        </div>
+    </header>
+
+    <!-- TRANG CHỦ -->
+    <div id="home-page" class="page active">
+        <section class="hero">
+            <div class="hero-content">
+                <h1>Chào mừng bạn đến với TKM FastFood 🍔</h1>
+                <p>Món ăn nóng hổi, giao hàng siêu tốc, phục vụ tận tâm!</p>
+                <button class="btn-primary" onclick="showPage('menu')">Đặt món ngay</button>
+            </div>
+        </section>
+    </div>
+
+    <!-- TRANG THỰC ĐƠN -->
+    <div id="menu-page" class="page">
+        <div class="container">
+            <h2 class="section-title">THỰC ĐƠN HÔM NAY</h2>
+            <div id="product-list" class="grid-container">
+                <!-- Sản phẩm đổ từ JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- TRANG TÌM KIẾM -->
+    <div id="search-page" class="page">
+        <div class="container">
+            <h2 class="section-title">TÌM KIẾM MÓN ĂN</h2>
+            <div class="search-bar-container">
+                <input type="text" id="search-input" placeholder="Nhập tên món ăn cần tìm..." oninput="handleSearch()">
+            </div>
+            <div id="search-results" class="grid-container">
+                <!-- Kết quả tìm kiếm -->
+            </div>
+        </div>
+    </div>
+
+    <!-- TRANG YÊU THÍCH -->
+    <div id="favorite-page" class="page">
+        <div class="container">
+            <h2 class="section-title">MÓN ĂN YÊU THÍCH</h2>
+            <div id="favorite-list" class="grid-container">
+                <!-- Món ăn yêu thích -->
+            </div>
+        </div>
+    </div>
+
+    <!-- TRANG GIỎ HÀNG -->
+    <div id="cart-page" class="page">
+        <div class="container">
+            <h2 class="section-title">GIỎ HÀNG CỦA BẠN</h2>
+            <div class="cart-container">
+                <div id="cart-items">
+                    <!-- Sản phẩm trong giỏ -->
+                </div>
+                <div class="cart-summary">
+                    <h3>Tổng đơn hàng</h3>
+                    <div class="summary-row">
+                        <span>Tạm tính:</span>
+                        <span id="cart-subtotal">0đ</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Phí vận chuyển:</span>
+                        <span id="cart-shipping">15.000đ</span>
+                    </div>
+                    <hr>
+                    <div class="summary-row total">
+                        <span>Tổng cộng:</span>
+                        <span id="cart-total">0đ</span>
+                    </div>
+                    <button class="btn-checkout" onclick="processCheckout()">Tiến hành thanh toán</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TRANG ĐĂNG NHẬP / ĐĂNG KÝ -->
+    <div id="login-page" class="page">
+        <div class="auth-container">
+            <div class="auth-tabs">
+                <button id="tab-login" class="auth-tab active" onclick="switchAuthTab('login')">Đăng nhập</button>
+                <button id="tab-register" class="auth-tab" onclick="switchAuthTab('register')">Đăng ký</button>
+            </div>
+            
+            <!-- Form Đăng nhập -->
+            <form id="form-login" class="auth-form active" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="login-email" required placeholder="Nhập email...">
+                </div>
+                <div class="form-group">
+                    <label>Mật khẩu</label>
+                    <input type="password" id="login-password" required placeholder="Nhập mật khẩu...">
+                </div>
+                <button type="submit" class="btn-auth">Đăng nhập</button>
+            </form>
+
+            <!-- Form Đăng ký -->
+            <form id="form-register" class="auth-form" onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label>Họ và tên</label>
+                    <input type="text" id="reg-name" required placeholder="Nhập họ tên...">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="reg-email" required placeholder="Nhập email...">
+                </div>
+                <div class="form-group">
+                    <label>Mật khẩu</label>
+                    <input type="password" id="reg-password" required placeholder="Nhập mật khẩu...">
+                </div>
+                <button type="submit" class="btn-auth">Đăng ký</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- TRANG QUẢN LÝ TÀI KHOẢN -->
+    <div id="profile-page" class="page">
+        <div class="container">
+            <h2 class="section-title">TÀI KHOẢN CỦA BẠN</h2>
+            <div class="profile-container">
+                <div class="profile-info-box">
+                    <h3>Thông tin cá nhân</h3>
+                    <p><strong>Họ tên:</strong> <span id="prof-name">---</span></p>
+                    <p><strong>Email:</strong> <span id="prof-email">---</span></p>
+                    <button class="btn-logout" onclick="handleLogout()">Đăng xuất tài khoản</button>
+                </div>
+                <div class="profile-orders-box">
+                    <h3>Lịch sử mua hàng</h3>
+                    <div id="orders-list">
+                        <!-- Danh sách đơn hàng -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-container">
+            <div class="footer-col">
+                <h3>VỀ TKM FASTFOOD</h3>
+                <p>TKM FastFood tự hào là chuỗi cửa hàng cung cấp các món ăn nhanh tiện lợi, ngon miệng và đảm bảo an toàn vệ sinh thực phẩm hàng đầu tại Vũng Tàu.</p>
+                <div class="bocongthuong-logo">
+                    <img src="/images/bocongthuong.png" alt="Bộ Công Thương">
+                </div>
+            </div>
+
+            <div class="footer-col">
+                <h3>CHÍNH SÁCH CHUNG</h3>
+                <ul>
+                    <li><a href="#"><i class="fas fa-angle-right"></i> Chính sách & Quy định chung</a></li>
+                    <li><a href="#"><i class="fas fa-angle-right"></i> Chính sách thanh toán</a></li>
+                    <li><a href="#"><i class="fas fa-angle-right"></i> Chính sách giao hàng</a></li>
+                    <li><a href="#"><i class="fas fa-angle-right"></i> Chính sách bảo mật thông tin</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h3>THÔNG TIN LIÊN HỆ</h3>
+                <ul class="contact-info">
+                    <li>
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span>Nguyễn An Ninh, phường Thắng Nhì, Thành phố Vũng Tàu</span>
+                    </li>
+                    <li>
+                        <i class="fas fa-phone-alt"></i>
+                        <span>0328621028</span>
+                    </li>
+                    <li>
+                        <i class="far fa-envelope"></i>
+                        <span>tkmfastfood2026@gmail.com</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </footer>
+    
+    <div id="confirm-modal" class="custom-modal">
+        <div class="modal-content">
+            <div class="modal-icon">
+                <i class="fas fa-exclamation-circle"></i>
+            </div>
+            <h3>Xác nhận hủy đơn</h3>
+            <p>Bạn có chắc chắn muốn hủy đơn hàng này không?</p>
+            <div class="modal-actions">
+                <button id="btn-modal-cancel" class="btn-modal btn-cancel">Bỏ qua</button>
+                <button id="btn-modal-confirm" class="btn-modal btn-confirm">Hủy đơn</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- File JS -->
+    <script src="DatDoAn.js"></script>
+</body>
+</html>

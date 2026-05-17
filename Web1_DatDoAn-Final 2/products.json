@@ -1,0 +1,62 @@
+[
+  {
+    "id": 1,
+    "name": "Classic Burger",
+    "price": 50000,
+    "img": "/images/classicburger.jpg"
+  },
+  {
+    "id": 2,
+    "name": "Cơm tấm đặc biệt",
+    "price": 50000,
+    "img": "/images/comtam.jpg"
+  },
+  {
+    "id": 3,
+    "name": "Phở",
+    "price": 50000,
+    "img": "/images/pho.jpg"
+  },
+  {
+    "id": 4,
+    "name": "Bánh xèo",
+    "price": 40000,
+    "img": "/images/banhxeo.jpg"
+  },
+  {
+    "id": 5,
+    "name": "Bánh khọt",
+    "price": 40000,
+    "img": "/images/banhkhot.jpg"
+  },
+  {
+    "id": 6,
+    "name": "Bò kho bánh mì",
+    "price": 50000,
+    "img": "/images/bokho.jpg"
+  },
+  {
+    "id": 7,
+    "name": "Classic Pizza",
+    "price": 50000,
+    "img": "/images/pizza.jpg"
+  },
+  {
+    "id": 8,
+    "name": "Bánh mì",
+    "price": 50000,
+    "img": "/images/banhmi.jpg"
+  },
+  {
+    "id": 9,
+    "name": "Bún Đậu mắm tôm",
+    "price": 50000,
+    "img": "/images/bundau.jpg"
+  },
+  {
+    "id": 10,
+    "name": "Bún bò",
+    "price": 55000,
+    "img": "/images/bunbo.jpg"
+  }
+]
