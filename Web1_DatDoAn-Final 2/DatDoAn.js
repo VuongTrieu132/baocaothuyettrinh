@@ -27,435 +27,481 @@ window.addEventListener('DOMContentLoaded', async () => {
         const savedOrders = localStorage.getItem(`orders_${currentUser.email}`);
         orders = savedOrders ? JSON.parse(savedOrders) : [];
     }
+    renderProducts();
     updateCartBadge();
 });
 
 // Hàm lấy dữ liệu từ file JSON độc lập qua Fetch API
 async function loadProductsData() {
     try {
-        const response = await fetch('/products.json');
+        const response = await fetch('products.json');
         if (!response.ok) {
             throw new Error('Không thể tải dữ liệu cấu trúc file products.json');
         }
         products = await response.json();
         console.log('Nạp dữ liệu JSON thành công:', products);
-        renderProducts();
     } catch (error) {
         console.error('Lỗi khi nạp hệ thống dữ liệu JSON:', error);
     }
 }
 
-// 3. HIỂN THỊ DANH SÁCH SẢN PHẨM TRANG MENU
-function renderProducts() {
-    const list = document.getElementById('product-list');
-    if (!list) return;
-    list.innerHTML = '';
-    
-    products.forEach(p => {
-        const isFav = favorites.some(f => f.id === p.id);
-        const card = document.createElement('div');
-        card.className = 'product-card';
-        card.innerHTML = `
-            <div class="product-img-container">
-                <img src="${p.img}" alt="${p.name}">
-                <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFavorite(${p.id}, event)">
-                    <i class="${isFav ? 'fas' : 'far'} fa-heart"></i>
-                </button>
-            </div>
-            <div class="product-info">
-                <h3>${p.name}</h3>
-                <div class="price">${p.price.toLocaleString('vi-VN')}đ</div>
-                <button class="btn-add-cart" onclick="addToCart(${p.id})">Thêm vào giỏ</button>
-            </div>
-        `;
-        list.appendChild(card);
-    });
-}
-
-// 4. CHUYỂN ĐỔI TRANG (SPA ROUTING)
-function showPage(pageId) {
-    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    
-    const targetPage = document.getElementById(`${pageId}-page`);
-    if (targetPage) {
-        targetPage.classList.add('active');
-    }
-    
-    // Cuộn lên đầu trang
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    
-    if (pageId === 'menu') renderProducts();
-    if (pageId === 'favorite') renderFavorites();
-    if (pageId === 'cart') renderCart();
-    if (pageId === 'profile') refreshProfile();
-}
-
-// 5. CHỨC NĂNG TÌM KIẾM SẢN PHẨM
-function handleSearch() {
-    const query = document.getElementById('search-input').value.trim().toLowerCase();
-    const resultsContainer = document.getElementById('search-results');
-    if (!resultsContainer) return;
-    
-    if (!query) {
-        resultsContainer.innerHTML = '<p class="empty-msg">Vui lòng nhập từ khóa để tìm kiếm món ăn...</p>';
-        return;
-    }
-    
-    const filtered = products.filter(p => p.name.toLowerCase().includes(query));
-    resultsContainer.innerHTML = '';
-    
-    if (filtered.length === 0) {
-        resultsContainer.innerHTML = '<p class="empty-msg">❌ Không tìm thấy món ăn phù hợp!</p>';
-        return;
-    }
-    
-    filtered.forEach(p => {
-        const isFav = favorites.some(f => f.id === p.id);
-        const card = document.createElement('div');
-        card.className = 'product-card';
-        card.innerHTML = `
-            <div class="product-img-container">
-                <img src="${p.img}" alt="${p.name}">
-                <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFavorite(${p.id}, event)">
-                    <i class="${isFav ? 'fas' : 'far'} fa-heart"></i>
-                </button>
-            </div>
-            <div class="product-info">
-                <h3>${p.name}</h3>
-                <div class="price">${p.price.toLocaleString('vi-VN')}đ</div>
-                <button class="btn-add-cart" onclick="addToCart(${p.id})">Thêm vào giỏ</button>
-            </div>
-        `;
-        resultsContainer.appendChild(card);
-    });
-}
-
-// 6. CHỨC NĂNG MÓN ĂN YÊU THÍCH
-function toggleFavorite(id, event) {
-    if (event) event.stopPropagation();
+function requireLogin() {
     if (!isLoggedIn) {
-        showToast('🔒 Vui lòng đăng nhập để lưu món ăn yêu thích!');
-        showPage('login');
-        return;
+        showToast('⚠️ Vui lòng đăng nhập để tiếp tục!', '#ffb142');
+        setTimeout(() => showPage('login'), 1000);
+        return false;
     }
-    
-    const index = favorites.findIndex(f => f.id === id);
-    if (index > -1) {
-        favorites.splice(index, 1);
-        showToast('💔 Đã xóa khỏi danh sách yêu thích!');
-    } else {
-        const prod = products.find(p => p.id === id);
-        if (prod) {
-            favorites.push(prod);
-            showToast('❤️ Đã thêm vào danh sách yêu thích!');
-        }
-    }
-    
-    localStorage.setItem(`fav_${currentUser.email}`, JSON.stringify(favorites));
-    
-    // Re-render tùy trang hiện tại
-    renderProducts();
-    if (document.getElementById('favorite-page').classList.contains('active')) {
-        renderFavorites();
-    }
-    handleSearch();
-}
-
-function renderFavorites() {
-    const list = document.getElementById('favorite-list');
-    if (!list) return;
-    list.innerHTML = '';
-    
-    if (favorites.length === 0) {
-        list.innerHTML = '<p class="empty-msg">Danh sách yêu thích trống trống. Hãy thêm món ăn bạn thích nhé!</p>';
-        return;
-    }
-    
-    favorites.forEach(p => {
-        const card = document.createElement('div');
-        card.className = 'product-card';
-        card.innerHTML = `
-            <div class="product-img-container">
-                <img src="${p.img}" alt="${p.name}">
-                <button class="fav-btn active" onclick="toggleFavorite(${p.id}, event)">
-                    <i class="fas fa-heart"></i>
-                </button>
-            </div>
-            <div class="product-info">
-                <h3>${p.name}</h3>
-                <div class="price">${p.price.toLocaleString('vi-VN')}đ</div>
-                <button class="btn-add-cart" onclick="addToCart(${p.id})">Thêm vào giỏ</button>
-            </div>
-        `;
-        list.appendChild(card);
-    });
-}
-
-// 7. QUẢN LÝ GIỎ HÀNG & SỐ LƯỢNG
-function updateCartBadge() {
-    const countSpan = document.getElementById('cart-count');
-    if (countSpan) {
-        const totalQty = cart.reduce((sum, item) => sum + item.quantity, 0);
-        countSpan.textContent = totalQty;
-    }
-}
-
-function addToCart(id) {
-    if (!isLoggedIn) {
-        showToast('🔒 Vui lòng đăng nhập để mua hàng!');
-        showPage('login');
-        return;
-    }
-    
-    const cartItem = cart.find(item => item.id === id);
-    if (cartItem) {
-        cartItem.quantity += 1;
-    } else {
-        const prod = products.find(p => p.id === id);
-        if (prod) {
-            cart.push({ ...prod, quantity: 1 });
-        }
-    }
-    
-    localStorage.setItem(`cart_${currentUser.email}`, JSON.stringify(cart));
-    updateCartBadge();
-    showToast('🛒 Đã thêm món ăn vào giỏ hàng!');
-}
-
-function changeQty(id, delta) {
-    const item = cart.find(i => i.id === id);
-    if (!item) return;
-    
-    item.quantity += delta;
-    if (item.quantity <= 0) {
-        cart = cart.filter(i => i.id !== id);
-        showToast('🗑️ Đã xóa món ăn khỏi giỏ hàng');
-    }
-    
-    localStorage.setItem(`cart_${currentUser.email}`, JSON.stringify(cart));
-    updateCartBadge();
-    renderCart();
-}
-
-function renderCart() {
-    const itemsContainer = document.getElementById('cart-items');
-    if (!itemsContainer) return;
-    itemsContainer.innerHTML = '';
-    
-    if (cart.length === 0) {
-        itemsContainer.innerHTML = '<p class="empty-msg">🛒 Giỏ hàng của bạn đang trống!</p>';
-        document.getElementById('cart-subtotal').textContent = '0đ';
-        document.getElementById('cart-total').textContent = '0đ';
-        return;
-    }
-    
-    let subtotal = 0;
-    cart.forEach(item => {
-        subtotal += item.price * item.quantity;
-        const div = document.createElement('div');
-        div.className = 'cart-item';
-        div.innerHTML = `
-            <img src="${item.img}" alt="${item.name}">
-            <div class="item-details">
-                <h4>${item.name}</h4>
-                <p class="item-price">${item.price.toLocaleString('vi-VN')}đ</p>
-            </div>
-            <div class="quantity-controls">
-                <button onclick="changeQty(${item.id}, -1)">-</button>
-                <span>${item.quantity}</span>
-                <button onclick="changeQty(${item.id}, 1)">+</button>
-            </div>
-        `;
-        itemsContainer.appendChild(div);
-    });
-    
-    const shipping = 15000;
-    const total = subtotal + shipping;
-    
-    document.getElementById('cart-subtotal').textContent = subtotal.toLocaleString('vi-VN') + 'đ';
-    document.getElementById('cart-total').textContent = total.toLocaleString('vi-VN') + 'đ';
-}
-
-// 8. ĐẶT HÀNG & QUẢN LÝ LỊCH SỬ ĐƠN HÀNG
-function processCheckout() {
-    if (cart.length === 0) {
-        showToast('⚠️ Giỏ hàng rỗng, không thể thanh toán!', '#e74c3c');
-        return;
-    }
-    
-    const subtotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
-    const order = {
-        id: 'DH' + Math.floor(100000 + Math.random() * 900000),
-        date: new Date().toLocaleString('vi-VN'),
-        items: [...cart],
-        total: subtotal + 15000,
-        status: 'Đang xử lý'
-    };
-    
-    orders.unshift(order);
-    localStorage.setItem(`orders_${currentUser.email}`, JSON.stringify(orders));
-    
-    // Reset giỏ hàng
-    cart = [];
-    localStorage.setItem(`cart_${currentUser.email}`, JSON.stringify(cart));
-    updateCartBadge();
-    
-    showToast('🎉 Đặt hàng thành công! Đơn hàng đang được xử lý.');
-    showPage('profile');
-}
-
-function refreshProfile() {
-    if (!isLoggedIn) {
-        showPage('login');
-        return;
-    }
-    document.getElementById('prof-name').textContent = currentUser.name;
-    document.getElementById('prof-email').textContent = currentUser.email;
-    renderOrders();
-}
-
-function renderOrders() {
-    const list = document.getElementById('orders-list');
-    if (!list) return;
-    list.innerHTML = '';
-    
-    if (orders.length === 0) {
-        list.innerHTML = '<p class="empty-msg">Bạn chưa có đơn hàng nào.</p>';
-        return;
-    }
-    
-    orders.forEach(order => {
-        const div = document.createElement('div');
-        div.className = 'order-card';
-        
-        let itemsHtml = order.items.map(i => `${i.name} (x${i.quantity})`).join(', ');
-        if (itemsHtml.length > 50) itemsHtml = itemsHtml.substring(0, 47) + '...';
-        
-        div.innerHTML = `
-            <div class="order-header">
-                <span class="order-id">Mã: ${order.id}</span>
-                <span class="order-date">${order.date}</span>
-            </div>
-            <div class="order-body">
-                <p><strong>Món ăn:</strong> ${itemsHtml}</p>
-                <p><strong>Tổng tiền:</strong> <span class="order-total">${order.total.toLocaleString('vi-VN')}đ</span></p>
-                <p><strong>Trạng thái:</strong> <span class="status-badge state-process">${order.status}</span></p>
-            </div>
-            ${order.status === 'Đang xử lý' ? `<div class="order-footer"><button class="btn-cancel-order" onclick="triggerCancelOrder('${order.id}')">Hủy đơn</button></div>` : ''}
-        `;
-        list.appendChild(div);
-    });
-}
-
-let activeCancelOrderId = null;
-function triggerCancelOrder(orderId) {
-    activeCancelOrderId = orderId;
-    const modal = document.getElementById('confirm-modal');
-    if (modal) {
-        modal.classList.add('open');
-    }
-}
-
-// Đóng modal xác nhận
-document.getElementById('btn-modal-cancel')?.addEventListener('click', () => {
-    const modal = document.getElementById('confirm-modal');
-    if (modal) modal.classList.remove('open');
-    activeCancelOrderId = null;
-});
-
-document.getElementById('btn-modal-confirm')?.addEventListener('click', () => {
-    if (activeCancelOrderId) {
-        const order = orders.find(o => o.id === activeCancelOrderId);
-        if (order) {
-            order.status = 'Đã hủy';
-            localStorage.setItem(`orders_${currentUser.email}`, JSON.stringify(orders));
-            showToast('🚫 Đã hủy đơn hàng thành công!', '#e74c3c');
-            renderOrders();
-        }
-    }
-    const modal = document.getElementById('confirm-modal');
-    if (modal) modal.classList.remove('open');
-    activeCancelOrderId = null;
-});
-
-// 9. CHỨC NĂNG THÀNH VIÊN ĐĂNG NHẬP / ĐĂNG KÝ
-function switchAuthTab(type) {
-    document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
-    
-    if (type === 'login') {
-        document.getElementById('tab-login').classList.add('active');
-        document.getElementById('form-login').classList.add('active');
-    } else {
-        document.getElementById('tab-register').classList.add('active');
-        document.getElementById('form-register').classList.add('active');
-    }
-}
-
-function handleRegister(e) {
-    e.preventDefault();
-    const name = document.getElementById('reg-name').value.trim();
-    const email = document.getElementById('reg-email').value.trim().toLowerCase();
-    const password = document.getElementById('reg-password').value;
-    
-    let users = JSON.parse(localStorage.getItem('registered_users') || '[]');
-    if (users.some(u => u.email === email)) {
-        showToast('❌ Email này đã được đăng ký hệ thống!', '#e74c3c');
-        return;
-    }
-    
-    users.push({ name, email, password });
-    localStorage.setItem('registered_users', JSON.stringify(users));
-    showToast('✨ Đăng ký thành công! Hãy đăng nhập.');
-    switchAuthTab('login');
-    document.getElementById('form-register').reset();
-}
-
-function handleLogin(e) {
-    e.preventDefault();
-    const email = document.getElementById('login-email').value.trim().toLowerCase();
-    const password = document.getElementById('login-password').value;
-    
-    let users = JSON.parse(localStorage.getItem('registered_users') || '[]');
-    const user = users.find(u => u.email === email && u.password === password);
-    
-    if (!user) {
-        showToast('❌ Sai thông tin tài khoản hoặc mật khẩu!', '#e74c3c');
-        return;
-    }
-    
-    isLoggedIn = true;
-    currentUser = user;
-    localStorage.setItem('isLoggedIn', 'true');
-    localStorage.setItem('currentUser', JSON.stringify(user));
-    
-    // Đồng bộ lại tài nguyên cá nhân
-    const savedCart = localStorage.getItem(`cart_${currentUser.email}`);
-    cart = savedCart ? JSON.parse(savedCart) : [];
-    
-    const savedFavs = localStorage.getItem(`fav_${currentUser.email}`);
-    favorites = savedFavs ? JSON.parse(savedFavs) : [];
-    
-    const savedOrders = localStorage.getItem(`orders_${currentUser.email}`);
-    orders = savedOrders ? JSON.parse(savedOrders) : [];
-    
-    updateUserIcon();
-    updateCartBadge();
-    showToast(`🍔 Chào mừng ${currentUser.name} quay trở lại!`);
-    showPage('home');
-    document.getElementById('form-login').reset();
+    return true;
 }
 
 function updateUserIcon() {
     const userIcon = document.getElementById('user-icon');
-    if (userIcon && currentUser) {
-        // Trả về ký tự viết hoa đầu tiên của tên làm avatar
+    if (currentUser && userIcon) {
         const initial = currentUser.name.charAt(0).toUpperCase();
-        userIcon.outerHTML = `<div id="user-icon" class="user-avatar-text" onclick="showPage('profile')">${initial}</div>`;
+        userIcon.outerHTML = `
+            <div id="user-icon" onclick="showUserMenu()" style="
+                width: 32px; height: 32px;
+                background: var(--primary-color);
+                color: white;
+                border-radius: 50%;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: bold;
+                font-size: 0.9rem;
+                cursor: pointer;
+                margin-left: 20px;
+            ">${initial}</div>
+        `;
     }
 }
 
-function handleLogout() {
+function showUserMenu() {
+    const existing = document.getElementById('user-menu');
+    if (existing) { existing.remove(); return; }
+
+    const menu = document.createElement('div');
+    menu.id = 'user-menu';
+    menu.className = 'user-menu';
+    menu.innerHTML = `
+        <div class="user-menu-info">
+            <div class="user-menu-avatar">${currentUser.name.charAt(0).toUpperCase()}</div>
+            <div>
+                <div class="user-menu-name">${currentUser.name}</div>
+                <div class="user-menu-email">${currentUser.email}</div>
+            </div>
+        </div>
+        <hr class="user-menu-divider">
+        <button class="user-menu-logout" onclick="logout()">Đăng xuất</button>
+    `;
+    document.body.appendChild(menu);
+
+    setTimeout(() => {
+        document.addEventListener('click', function handler(e) {
+            if (!menu.contains(e.target) && e.target.id !== 'user-icon') {
+                menu.remove();
+                document.removeEventListener('click', handler);
+            }
+        });
+    }, 100);
+}
+
+// 3. ĐIỀU HƯỚNG TRANG
+function showPage(pageId) {
+    if ((pageId === 'cart' || pageId === 'favorite' || pageId === 'checkout') && !isLoggedIn) {
+        showToast('⚠️ Vui lòng đăng nhập để tiếp tục!', '#ffb142');
+        setTimeout(() => {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('login').classList.add('active');
+        }, 1000);
+        return;
+    }
+    
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(pageId).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (pageId === 'cart') {
+        renderCart();
+        renderOrders();
+    }
+    if (pageId === 'favorite') renderFavorites();
+    if (pageId === 'menu')     renderProducts();
+    if (pageId === 'search') {
+        renderSearch();
+        setTimeout(() => document.getElementById('search-input').focus(), 100);
+    }
+}
+
+// 4. QUẢN LÝ SẢN PHẨM & TÌM KIẾM
+function renderProducts() {
+    const list = document.getElementById('product-list');
+    if (!list) return;
+    list.innerHTML = products.map(p => `
+        <div class="card">
+            <img src="${p.img}" alt="${p.name}">
+            <div class="card-content"> 
+                <h3>${p.name}</h3>
+                <p class="price">${p.price.toLocaleString('vi-VN')}đ</p>
+                <div class="card-buttons">
+                    <button class="btn-add" onclick="addToCart(${p.id})">Thêm vào giỏ</button>
+                    <button class="btn-fav" onclick="toggleFavorite(${p.id})">
+                        <img src="${favorites.some(f => f.id === p.id) ? 'icons/heart-filled.svg' : 'icons/heart.svg'}" class="icon-custom-btn">
+                    </button>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function renderSearch() {
+    const keyword = document.getElementById('search-input').value.trim().toLowerCase();
+    const resultsDiv = document.getElementById('search-results');
+    const emptyMsg   = document.getElementById('search-empty');
+
+    if (!keyword) {
+        resultsDiv.innerHTML = '';
+        emptyMsg.style.display = 'none';
+        return;
+    }
+
+    const found = products.filter(p => p.name.toLowerCase().includes(keyword));
+
+    if (found.length === 0) {
+        resultsDiv.innerHTML = '';
+        emptyMsg.style.display = 'block';
+        return;
+    }
+
+    emptyMsg.style.display = 'none';
+    resultsDiv.innerHTML = found.map(p => `
+        <div class="card">
+            <img src="${p.img}" alt="${p.name}">
+            <div class="card-content">
+                <h3>${p.name}</h3>
+                <p class="price">${p.price.toLocaleString('vi-VN')}đ</p>
+                <div class="card-buttons">
+                    <button class="btn-add" onclick="addToCart(${p.id})">Thêm vào giỏ</button>
+                    <button class="btn-fav" onclick="toggleFavorite(${p.id})">
+                        <img src="${favorites.some(f => f.id === p.id) ? 'icons/heart-filled.svg' : 'icons/heart.svg'}" class="icon-custom-btn">
+                    </button>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+// 5. QUẢN LÝ GIỎ HÀNG
+function addToCart(productId) {
+    if (!requireLogin()) return;   
+    const product = products.find(p => p.id === productId);
+    if (!product) return;
+    
+    cart.push(product);
+    localStorage.setItem(`cart_${currentUser.email}`, JSON.stringify(cart));
+    updateCartBadge();
+    showToast(`✅ Đã thêm "${product.name}" vào giỏ!`);
+}
+
+function removeFromCart(index) {
+    cart.splice(index, 1);
+    if (currentUser) {
+        localStorage.setItem(`cart_${currentUser.email}`, JSON.stringify(cart));
+    }
+    updateCartBadge();
+    renderCart();
+}
+
+function updateCartBadge() {
+    const badge = document.getElementById('cart-count');
+    if (badge) badge.innerText = cart.length;
+}
+
+function renderCart() {
+    const cartDiv   = document.getElementById('cart-items');
+    const totalSpan = document.getElementById('total-price');
+    if (!cartDiv || !totalSpan) return;
+
+    if (cart.length === 0) {
+        cartDiv.innerHTML = '<p class="empty-msg"><i class="fas fa-shopping-cart" style="font-size:2rem;color:#ccc;"></i><br><br>Giỏ hàng đang trống.</p>';
+        totalSpan.innerText = '0đ';
+        return;
+    }
+
+    let total = 0;
+    cartDiv.innerHTML = cart.map((item, i) => {
+        total += item.price;
+        return `
+            <div class="cart-item">
+                <div class="cart-item-info">
+                    <img src="${item.img}" alt="${item.name}">
+                    <span>${item.name}</span>
+                </div>
+                <div>
+                    <span style="margin-right:15px;">${item.price.toLocaleString('vi-VN')}đ</span>
+                    <button class="btn-remove" onclick="removeFromCart(${i})">
+                        <img src="icons/trash.svg" alt="Xóa" class="icon-trash">
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+    totalSpan.innerText = total.toLocaleString('vi-VN') + 'đ';
+}
+
+// 6. QUẢN LÝ MÓN ĂN YÊU THÍCH
+function toggleFavorite(productId) {
+    if (!requireLogin()) return;
+    const idx = favorites.findIndex(f => f.id === productId);
+    if (idx === -1) {
+        const product = products.find(p => p.id === productId);
+        if (product) favorites.push(product);
+    } else {
+        favorites.splice(idx, 1);
+    }
+    localStorage.setItem(`fav_${currentUser.email}`, JSON.stringify(favorites));
+    
+    renderProducts();
+    renderSearch();
+    if (document.getElementById('favorite').classList.contains('active')) {
+        renderFavorites();
+    }
+}
+
+function renderFavorites() {
+    const favList = document.getElementById('favorite-list');
+    if (!favList) return;
+    
+    if (favorites.length === 0) {
+        favList.innerHTML = '<p class="empty-msg"><i class="fas fa-heart-broken" style="font-size:2rem;color:#ccc;"></i><br><br>Chưa có món ăn yêu thích nào.</p>';
+        return;
+    }
+    favList.innerHTML = `<div class="product-grid">` +
+        favorites.map(p => `
+            <div class="card">
+                <img src="${p.img}" alt="${p.name}">
+                <div class="card-content">
+                    <h3>${p.name}</h3>
+                    <p class="price">${p.price.toLocaleString('vi-VN')}đ</p>
+                    <div class="card-buttons">
+                        <button class="btn-add" onclick="addToCart(${p.id})">Thêm vào giỏ</button>
+                        <button class="btn-fav" onclick="toggleFavorite(${p.id})">
+                            <img src="icons/heart-filled.svg" class="icon-custom-btn">
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `).join('') + `</div>`;
+}
+
+// 7. XỬ LÝ ĐƠN HÀNG & THANH TOÁN 
+function submitOrder() {
+    const name    = document.getElementById('input-name').value.trim();
+    const phone   = document.getElementById('input-phone').value.trim();
+    const address = document.getElementById('input-address').value.trim();
+    const payment = document.getElementById('input-payment').value;
+
+    if (!name || !phone || !address) {
+        showToast('⚠️ Vui lòng điền đầy đủ thông tin!', '#ffb142');
+        return;
+    }
+
+    if (cart.length === 0) {
+        showToast('⚠️ Giỏ hàng trống, không thể đặt hàng!', '#ffb142');
+        return;
+    }
+
+    const totalAmount = cart.reduce((sum, item) => sum + item.price, 0);
+    const newOrder = {
+        id: Date.now(),
+        name: name,
+        phone: phone,
+        address: address,
+        payment: payment,
+        total: totalAmount,
+        items: [...cart], 
+        status: 'Đang xử lý',
+        date: new Date().toLocaleString('vi-VN')
+    };
+
+    orders.push(newOrder);
+    if (currentUser) {
+        localStorage.setItem(`orders_${currentUser.email}`, JSON.stringify(orders));
+    }
+
+    document.getElementById('checkout-form-wrapper').style.display = 'none';
+    const banner = document.getElementById('order-success');
+    banner.style.display = 'block';
+
+    cart = [];
+    if (currentUser) {
+        localStorage.setItem(`cart_${currentUser.email}`, JSON.stringify(cart));
+    }
+    updateCartBadge();
+
+    setTimeout(() => {
+        banner.style.display = 'none';
+        document.getElementById('checkout-form-wrapper').style.display = 'flex';
+        document.getElementById('input-name').value    = '';
+        document.getElementById('input-phone').value   = '';
+        document.getElementById('input-address').value = '';
+        showPage('home');
+    }, 3000);
+}
+
+function renderOrders() {
+    const ordersSection = document.getElementById('processing-orders-section');
+    const ordersList = document.getElementById('processing-orders-list');
+    if (!ordersSection || !ordersList) return;
+
+    if (orders.length === 0) {
+        ordersSection.style.display = 'none';
+        return;
+    }
+
+    ordersSection.style.display = 'block';
+    ordersList.innerHTML = [...orders].reverse().map(order => {
+        const isCanceled = order.status === 'Đã hủy';
+        const statusBg = isCanceled ? '#747d8c' : '#ffb142';
+        const statusIcon = isCanceled ? '' : `<i class="fas fa-spinner fa-spin"></i> `;
+        
+        return `
+            <div class="order-card" style="opacity: ${isCanceled ? 0.6 : 1}">
+                <span class="order-status" style="background: ${statusBg}">${statusIcon}${order.status}</span>
+                <h4>Mã đơn: #${order.id.toString().slice(-6)}</h4>
+                <p><strong>Người nhận:</strong> ${order.name} - ${order.phone}</p>
+                <p><strong>Địa chỉ:</strong> ${order.address}</p>
+                <p><strong>Thanh toán:</strong> ${order.payment}</p>
+                <p><strong>Thời gian:</strong> ${order.date}</p>
+                <p><strong>Tổng tiền:</strong> <span style="color:var(--primary-color); font-weight:bold;">${order.total.toLocaleString('vi-VN')}đ</span> (${order.items.length} món)</p>
+                ${!isCanceled ? `<button onclick="changeOrderStatus(${order.id})" style="background:#ff4757; color:white; border:none; margin-top:10px; padding:6px 12px; font-size:0.85rem; width:auto; border-radius:5px; cursor:pointer;">Hủy đơn hàng</button>` : ''}
+            </div>
+        `;
+    }).join('');
+}
+
+function changeOrderStatus(orderId) {
+    const modal = document.getElementById('confirm-modal');
+    const btnCancel = document.getElementById('btn-modal-cancel');
+    const btnConfirm = document.getElementById('btn-modal-confirm');
+    
+    if (!modal) return;
+
+    modal.classList.add('show');
+
+    const closeModal = () => {
+        modal.classList.remove('show');
+    };
+
+    btnCancel.onclick = function() {
+        closeModal();
+    };
+
+    btnConfirm.onclick = function() {
+        closeModal();
+        const order = orders.find(o => o.id === orderId);
+        if (order) {
+            order.status = 'Đã hủy';
+            if (currentUser) {
+                localStorage.setItem(`orders_${currentUser.email}`, JSON.stringify(orders));
+            }
+            showToast("🛑 Đơn hàng đã được hủy!");
+            renderOrders();
+        }
+    };
+
+    modal.onclick = function(e) {
+        if (e.target === modal) {
+            closeModal();
+        }
+    };
+}
+
+// 8. HỆ THỐNG XÁC THỰC (AUTH) & TOAST
+function submitLogin() {
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value.trim();
+
+    if (!email || !password) {
+        showToast('⚠️ Vui lòng nhập email và mật khẩu!', '#ffb142');
+        return;
+    }
+
+    const users = JSON.parse(localStorage.getItem('fh_users') || '[]');
+    const user  = users.find(u => u.email === email && u.password === password);
+
+    if (!user) {
+        showToast('❌ Email hoặc mật khẩu không đúng!', '#ff4757');
+        return;
+    }
+
+    isLoggedIn = true; 
+    currentUser = user; 
+    updateUserIcon(); 
+    
+    const savedCart = localStorage.getItem(`cart_${user.email}`);
+    cart = savedCart ? JSON.parse(savedCart) : [];
+    
+    const savedFavs = localStorage.getItem(`fav_${user.email}`);
+    favorites = savedFavs ? JSON.parse(savedFavs) : [];
+    
+    const savedOrders = localStorage.getItem(`orders_${user.email}`);
+    orders = savedOrders ? JSON.parse(savedOrders) : [];
+    
+    updateCartBadge();
+    showToast(`✅ Chào mừng ${user.name}!`);
+    
+    document.getElementById('login-email').value    = '';
+    document.getElementById('login-password').value = '';
+    
+    localStorage.setItem('isLoggedIn', 'true');
+    localStorage.setItem('currentUser', JSON.stringify(user));
+    
+    setTimeout(() => showPage('home'), 800);
+}
+
+function submitRegister() {
+    const name      = document.getElementById('reg-name').value.trim();
+    const email     = document.getElementById('reg-email').value.trim();
+    const phone     = document.getElementById('reg-phone').value.trim();
+    const password  = document.getElementById('reg-password').value.trim();
+    const password2 = document.getElementById('reg-password2').value.trim();
+
+    if (!name || !email || !phone || !password || !password2) {
+        showToast('⚠️ Vui lòng điền đầy đủ thông tin!', '#ffb142');
+        return;
+    }
+
+    if (password !== password2) {
+        showToast('❌ Mật khẩu xác nhận không khớp!', '#ff4757');
+        return;
+    }
+
+    if (password.length < 6) {
+        showToast('⚠️ Mật khẩu phải có ít nhất 6 ký tự!', '#ffb142');
+        return;
+    }
+
+    const users = JSON.parse(localStorage.getItem('fh_users') || '[]');
+
+    if (users.find(u => u.email === email)) {
+        showToast('❌ Email này đã được đăng ký!', '#ff4757');
+        return;
+    }
+
+    users.push({ name, email, phone, password });
+    localStorage.setItem('fh_users', JSON.stringify(users));
+
+    showToast('✅ Đăng ký thành công! Vui lòng đăng nhập.');
+    document.getElementById('reg-name').value      = '';
+    document.getElementById('reg-email').value     = '';
+    document.getElementById('reg-phone').value     = '';
+    document.getElementById('reg-password').value  = '';
+    document.getElementById('reg-password2').value = '';
+    setTimeout(() => showPage('login'), 1500);
+}
+
+function logout() {
     isLoggedIn = false;
     currentUser = null;
     cart = [];
@@ -467,7 +513,7 @@ function handleLogout() {
     
     const userIcon = document.getElementById('user-icon');
     if (userIcon) {
-        userIcon.outerHTML = `<img src="/icons/user.svg" alt="User" id="user-icon" class="icon-custom" onclick="showPage('login')">`;
+        userIcon.outerHTML = `<img src="icons/user.svg" alt="User" id="user-icon" class="icon-custom" onclick="showPage('login')">`;
     }
     
     updateCartBadge();
@@ -497,9 +543,16 @@ function showToast(msg, color = 'rgba(0, 0, 0, 0.85)') {
         box-shadow: 0 4px 15px rgba(0,0,0,0.4);
         transition: opacity 0.3s, visibility 0.3s;
         display: block;
+        font-weight: 500;
+        pointer-events: none;
     `;
-    toast.textContent = msg;
-    setTimeout(() => {
-        toast.style.display = 'none';
+    toast.innerText = msg;
+    toast.style.opacity = '1';
+    toast.style.visibility = 'visible';
+    
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => { 
+        toast.style.opacity = '0'; 
+        toast.style.visibility = 'hidden';
     }, 2000);
 }
